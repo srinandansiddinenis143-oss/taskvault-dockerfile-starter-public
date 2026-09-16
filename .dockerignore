@@ -1,0 +1,4 @@
+# This ignore file is deliberately incomplete.
+# It does not exclude node_modules or .env yet, so the current image is
+# large and unsafe. Decide what else belongs here.
+dist
