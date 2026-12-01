@@ -1,4 +1,17 @@
-# This ignore file is deliberately incomplete.
-# It does not exclude node_modules or .env yet, so the current image is
-# large and unsafe. Decide what else belongs here.
+# Host dependencies: the image installs its own with npm ci.
+node_modules
+npm-debug.log
+
+# Secrets: DATABASE_URL is supplied at run time with --env-file, never baked in.
+.env
+.env.*
+!.env.example
+
+# Not needed at runtime.
+.git
+.gitignore
 dist
+Dockerfile
+.dockerignore
+README.md
+*.png
