@@ -1,18 +1,27 @@
-# This Dockerfile is intentionally flawed. It builds, but the container
-# fails on the first database request, the image is oversized, and it
-# copies files that must never enter an image. Repair it as part of the
-# assignment. Do not just patch one line; trace every problem.
+# Small, pinned base image: the Node version only changes when we change it here.
+FROM node:20-alpine
 
-FROM node:latest
+# Prisma's query engine needs OpenSSL on Alpine.
+RUN apk add --no-cache openssl
 
 WORKDIR /app
 
+# 1. Dependency manifests first, so this layer stays cached until they change.
+COPY package*.json ./
+
+# 2. Clean, reproducible install from package-lock.json.
+RUN npm ci
+
+# 3. Generate the Prisma client inside the container, for Linux (musl),
+#    so it never depends on files generated on the host.
+COPY prisma ./prisma
+RUN npx prisma generate
+
+# 4. Application source last: editing a .js file does not re-run the slow steps above.
 COPY . .
 
-# Ignore lifecycle scripts so the host-generated Prisma engine is not rebuilt
-# for Linux. This is intentionally wrong and causes the database request failure.
-RUN npm install --ignore-scripts
-
+ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD npm start
+# Exec form: Node is PID 1 and receives SIGTERM/SIGINT directly.
+CMD ["node", "server.js"]
